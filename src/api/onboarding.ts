@@ -8,6 +8,7 @@ export type OnboardingReceiver = {
   level: number;
   status: string;
   rejectionReason?: string;
+  audioVerified?: boolean;
   bio: string;
   languages: string[];
   photos: string[];
@@ -145,4 +146,31 @@ export async function uploadVideo(file: Blob, filename = 'verification.webm') {
     body: formData,
   });
   return parseUpload(response);
+}
+
+export type AudioVerificationResult = {
+  status: 'passed' | 'failed' | 'manual_review';
+  reason: string;
+  durationSeconds?: number;
+  detectedGender?: string;
+  confidence?: number;
+};
+
+/** Uploads a 16 kHz mono WAV; the backend checks length, speech and gender. */
+export async function uploadAudioVerification(
+  token: string,
+  wav: Blob,
+): Promise<AudioVerificationResult> {
+  const formData = new FormData();
+  formData.append('file', wav, 'voice-verification.wav');
+  const response = await fetch(
+    `${getApiBaseUrl()}/receiver/onboard/${encodeURIComponent(token)}/audio-verify`,
+    {method: 'POST', body: formData},
+  );
+  const payload = await response.json().catch(() => ({}));
+  if (!response.ok || payload?.success === false) {
+    throw new Error(payload?.message || 'Voice check failed. Please try again.');
+  }
+  const data = payload.data ?? payload;
+  return data.audioVerification as AudioVerificationResult;
 }

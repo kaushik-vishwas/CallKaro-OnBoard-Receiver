@@ -37,6 +37,11 @@ export function useOnboardingRoute() {
     return `/onboard/${token}/video`;
   }, [slug, token]);
 
+  const audioPath = useMemo(() => {
+    if (slug) return withToken(`/useregistration/${slug}/audio`, token);
+    return `/onboard/${token}/audio`;
+  }, [slug, token]);
+
   const statusPath = useMemo(() => {
     if (slug) return withToken(`/useregistration/${slug}/status`, token);
     return `/onboard/${token}/status`;
@@ -51,6 +56,7 @@ export function useOnboardingRoute() {
     urlLabel,
     formPath,
     videoPath,
+    audioPath,
     statusPath,
     submittedPath,
     slugifyName,

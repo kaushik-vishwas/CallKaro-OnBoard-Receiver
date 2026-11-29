@@ -1,6 +1,7 @@
 import {useRef, useState} from 'react';
 import {Camera, ImagePlus, Loader2, Upload, X} from 'lucide-react';
 import {uploadPhotos as uploadPhotosApi} from '../../../api/onboarding';
+import {CameraCapture} from './CameraCapture';
 import styles from './PhotoUpload.module.css';
 
 type PhotoUploadProps = {
@@ -13,25 +14,23 @@ const MIN_PHOTOS = 3;
 const MAX_PHOTOS = 5;
 
 export function PhotoUpload({photos, onChange, error}: PhotoUploadProps) {
-  const inputRef = useRef<HTMLInputElement>(null);
+  const galleryInputRef = useRef<HTMLInputElement>(null);
+  const [cameraOpen, setCameraOpen] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState('');
 
-  function openPicker(capture?: boolean) {
-    const input = inputRef.current;
-    if (!input) return;
-    if (capture) {
-      input.setAttribute('capture', 'environment');
-    } else {
-      input.removeAttribute('capture');
-    }
-    input.click();
+  function openGallery() {
+    galleryInputRef.current?.click();
   }
 
-  async function onFilesSelected(fileList: FileList | null) {
-    if (!fileList?.length) return;
+  function openCamera() {
+    setUploadError('');
+    setCameraOpen(true);
+  }
+
+  async function uploadFiles(incoming: File[]) {
     const remaining = MAX_PHOTOS - photos.length;
-    const files = Array.from(fileList).slice(0, remaining);
+    const files = incoming.slice(0, remaining);
     if (!files.length) return;
 
     setUploading(true);
@@ -46,8 +45,24 @@ export function PhotoUpload({photos, onChange, error}: PhotoUploadProps) {
       );
     } finally {
       setUploading(false);
-      if (inputRef.current) inputRef.current.value = '';
+      if (galleryInputRef.current) galleryInputRef.current.value = '';
     }
+  }
+
+  function onGallerySelected(fileList: FileList | null) {
+    if (!fileList?.length) return;
+    void uploadFiles(Array.from(fileList));
+  }
+
+  function onCameraCapture(file: File) {
+    setCameraOpen(false);
+    void uploadFiles([file]);
+  }
+
+  function onUseGalleryFromCamera() {
+    setCameraOpen(false);
+    // Opened from a click on the camera sheet, so the browser still treats it as user action.
+    openGallery();
   }
 
   function removePhoto(index: number) {
@@ -59,13 +74,21 @@ export function PhotoUpload({photos, onChange, error}: PhotoUploadProps) {
   return (
     <div className={styles.wrap}>
       <input
-        ref={inputRef}
+        ref={galleryInputRef}
         type="file"
         accept="image/*"
         multiple
         className={styles.hidden}
-        onChange={event => void onFilesSelected(event.target.files)}
+        onChange={event => onGallerySelected(event.target.files)}
       />
+
+      {cameraOpen ? (
+        <CameraCapture
+          onCapture={onCameraCapture}
+          onClose={() => setCameraOpen(false)}
+          onUseGallery={onUseGalleryFromCamera}
+        />
+      ) : null}
 
       {photos.length > 0 ? (
         <div className={styles.thumbRow}>
@@ -87,7 +110,7 @@ export function PhotoUpload({photos, onChange, error}: PhotoUploadProps) {
         <button
           type="button"
           className={styles.uploadBox}
-          onClick={() => openPicker()}
+          onClick={openGallery}
           disabled={uploading}
         >
           <span className={styles.uploadIcon}>
@@ -103,7 +126,7 @@ export function PhotoUpload({photos, onChange, error}: PhotoUploadProps) {
         <button
           type="button"
           className={styles.actionBtn}
-          onClick={() => openPicker(true)}
+          onClick={openCamera}
           disabled={photos.length >= MAX_PHOTOS || uploading}
         >
           <Camera size={17} />
@@ -112,7 +135,7 @@ export function PhotoUpload({photos, onChange, error}: PhotoUploadProps) {
         <button
           type="button"
           className={styles.actionBtn}
-          onClick={() => openPicker()}
+          onClick={openGallery}
           disabled={photos.length >= MAX_PHOTOS || uploading}
         >
           <ImagePlus size={17} />
@@ -121,7 +144,7 @@ export function PhotoUpload({photos, onChange, error}: PhotoUploadProps) {
       </div>
 
       {photos.length > 0 && photos.length < MAX_PHOTOS && !uploading ? (
-        <button type="button" className={styles.addMore} onClick={() => openPicker()}>
+        <button type="button" className={styles.addMore} onClick={openGallery}>
           + Add more photos ({photos.length}/{MAX_PHOTOS})
         </button>
       ) : null}

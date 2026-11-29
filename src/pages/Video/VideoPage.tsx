@@ -3,12 +3,10 @@ import {Navigate, useNavigate} from 'react-router-dom';
 import {
   fetchOnboarding,
   saveOnboarding,
-  submitOnboarding,
   uploadPhoto,
   uploadVideo,
   type OnboardingReceiver,
 } from '../../api/onboarding';
-import {ApiError} from '../../api/client';
 import {useOnboardingRoute} from '../../hooks/useOnboardingRoute';
 import {OnboardingLayout} from '../../components/layout/OnboardingLayout/OnboardingLayout';
 import {VideoRecorder} from '../../components/onboarding/VideoRecorder/VideoRecorder';
@@ -17,16 +15,15 @@ import {captureVideoFaceFrame} from '../../utils/captureVideoFaceFrame';
 import styles from './VideoPage.module.css';
 
 export function VideoPage() {
-  const {token, formPath, statusPath} = useOnboardingRoute();
+  const {token, formPath, statusPath, audioPath} = useOnboardingRoute();
   const navigate = useNavigate();
 
   const [loading, setLoading] = useState(true);
   const [receiver, setReceiver] = useState<OnboardingReceiver | null>(null);
   const [previewUrl, setPreviewUrl] = useState('');
   const [videoUrl, setVideoUrl] = useState('');
-  const [faceImageUrl, setFaceImageUrl] = useState('');
+  const [, setFaceImageUrl] = useState('');
   const [uploading, setUploading] = useState(false);
-  const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
   /** Keep blob URL alive; don't revoke in Strict Mode effect churn. */
   const localBlobUrlRef = useRef<string>('');
@@ -139,26 +136,8 @@ export function VideoPage() {
       setError('Record or upload a verification video first.');
       return;
     }
-    setSubmitting(true);
-    setError('');
-    try {
-      await submitOnboarding(token, {
-        kyc: {
-          videoUrl,
-          videoThumb: faceImageUrl || receiver?.photos?.[0] || '',
-          faceImageUrl: faceImageUrl || undefined,
-        },
-      });
-      navigate(statusPath, {replace: true});
-    } catch (err) {
-      setError(
-        err instanceof ApiError
-          ? err.message
-          : 'Could not submit for verification.',
-      );
-    } finally {
-      setSubmitting(false);
-    }
+    // Submission happens on the audio verification step, after the voice check passes.
+    navigate(audioPath);
   }
 
   if (!token) return <Navigate to="/invalid-link" replace />;
@@ -175,6 +154,7 @@ export function VideoPage() {
 
   if (
     receiver.status === 'pending_review' ||
+    receiver.status === 'agent_approved' ||
     receiver.status === 'active' ||
     receiver.status === 'rejected' ||
     receiver.status === 'inactive'
@@ -188,10 +168,10 @@ export function VideoPage() {
       <Button
         variant="primary"
         fullWidth
-        disabled={submitting || uploading || !videoUrl}
+        disabled={uploading || !videoUrl}
         onClick={() => void onSubmit()}
       >
-        {submitting ? 'Submitting…' : 'Submit for Verification'}
+        Next: Audio Verification
       </Button>
       <button
         type="button"

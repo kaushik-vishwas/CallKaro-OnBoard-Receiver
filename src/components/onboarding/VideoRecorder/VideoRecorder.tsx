@@ -2,6 +2,9 @@ import {useEffect, useRef, useState} from 'react';
 import {Loader2, RotateCcw, Upload} from 'lucide-react';
 import styles from './VideoRecorder.module.css';
 
+/** Minimum length of the self-recorded verification video, in seconds. */
+export const MIN_RECORD_SECONDS = 10;
+
 type VideoRecorderProps = {
   previewUrl: string;
   onRecorded: (blob: Blob) => void;
@@ -47,6 +50,19 @@ export function VideoRecorder({
   const [cameraReady, setCameraReady] = useState(false);
   const [recording, setRecording] = useState(false);
   const [cameraError, setCameraError] = useState('');
+  const [elapsed, setElapsed] = useState(0);
+  const startedAtRef = useRef(0);
+  const timerRef = useRef<number | null>(null);
+
+  function clearTimer() {
+    if (timerRef.current !== null) {
+      window.clearInterval(timerRef.current);
+      timerRef.current = null;
+    }
+  }
+
+  // Stop the timer if the component unmounts mid-recording.
+  useEffect(() => () => clearTimer(), []);
 
   useEffect(() => {
     let cancelled = false;
@@ -132,6 +148,8 @@ export function VideoRecorder({
         (recorder.mimeType || mimeType || 'video/webm').split(';')[0] ||
         'video/webm';
       const blob = new Blob(chunksRef.current, {type});
+      clearTimer();
+      setElapsed(0);
       stopTracks();
       setCameraReady(false);
       setRecording(false);
@@ -143,12 +161,26 @@ export function VideoRecorder({
     };
     // Timeslice so dataavailable fires during recording (more reliable blobs).
     recorder.start(250);
+    startedAtRef.current = Date.now();
+    setElapsed(0);
+    setCameraError('');
     setRecording(true);
+    clearTimer();
+    timerRef.current = window.setInterval(() => {
+      setElapsed(Math.floor((Date.now() - startedAtRef.current) / 1000));
+    }, 250);
   }
 
   function stopRecording() {
     const recorder = recorderRef.current;
     if (!recorder || recorder.state === 'inactive') return;
+    const seconds = (Date.now() - startedAtRef.current) / 1000;
+    if (seconds < MIN_RECORD_SECONDS) {
+      setCameraError(
+        `Keep recording. The video must be at least ${MIN_RECORD_SECONDS} seconds long.`,
+      );
+      return;
+    }
     try {
       if (recorder.state === 'recording') {
         recorder.requestData();
@@ -241,11 +273,28 @@ export function VideoRecorder({
         onChange={event => onFileSelected(event.target.files)}
       />
 
+      {!previewUrl && !recording && !cameraError ? (
+        <div className={styles.instructions}>
+          <p className={styles.instructionTitle}>
+            Record a short video of yourself
+          </p>
+          <p className={styles.hint}>
+            Look straight at the camera, keep your face clearly visible, and
+            speak for at least {MIN_RECORD_SECONDS} seconds. Tap the red button
+            to start.
+          </p>
+        </div>
+      ) : null}
       {cameraError && !previewUrl ? (
         <p className={styles.hint}>{cameraError}</p>
       ) : null}
       {recording ? (
-        <p className={styles.hint}>Recording… tap the button to stop</p>
+        <p className={styles.hint}>
+          Recording… {elapsed}s
+          {elapsed < MIN_RECORD_SECONDS
+            ? ` (keep going until ${MIN_RECORD_SECONDS}s)`
+            : ' — tap the button to stop'}
+        </p>
       ) : null}
       {error ? <p className={styles.error}>{error}</p> : null}
     </div>

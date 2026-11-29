@@ -151,9 +151,10 @@ export function StatusPage() {
       </div>
 
       <div className={styles.card}>
-        <StatusRow label="Agent Created Profile" done />
-        <StatusRow label="Receiver has filled the Profile" done />
-        <StatusRow label="Waiting for Agent's Approval" done={false} />
+        <StatusRow label="Completed Profile details" done />
+        <StatusRow label="Video KYC" done={Boolean(receiver.kyc?.videoUrl)} />
+        <StatusRow label="Audio verification" done={Boolean(receiver.audioVerified)} />
+        <StatusRow label="Waiting for Approval" done={false} />
       </div>
 
       {error ? <p className={styles.error}>{error}</p> : null}

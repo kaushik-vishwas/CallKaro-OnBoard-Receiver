@@ -1,4 +1,4 @@
-import {useEffect, useMemo, useState} from 'react';
+import {useEffect, useState} from 'react';
 import {Navigate, useNavigate} from 'react-router-dom';
 import {
   fetchOnboarding,
@@ -27,6 +27,7 @@ import {BankSecurityBanner} from '../../components/onboarding/BankSecurityBanner
 import {FormSection} from '../../components/ui/FormSection/FormSection';
 import {Field, TextAreaField} from '../../components/ui/Field/Field';
 import {Button} from '../../components/ui/Button/Button';
+import {AlertDialog} from '../../components/ui/AlertDialog/AlertDialog';
 import styles from './OnboardingPage.module.css';
 
 type FormErrors = Partial<
@@ -62,6 +63,7 @@ export function OnboardingPage() {
   const [documents, setDocuments] = useState<KycDocState[]>([]);
   const [errors, setErrors] = useState<FormErrors>({});
   const [submitting, setSubmitting] = useState(false);
+  const [popupIssues, setPopupIssues] = useState<string[] | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -109,19 +111,8 @@ export function OnboardingPage() {
     );
   }, [receiver, token, slug, navigate]);
 
-  const canSubmit = useMemo(() => {
-    return (
-      photos.length >= 3 &&
-      bio.trim().length >= 20 &&
-      languages.length > 0 &&
-      bank.holderName.trim() &&
-      bank.accountNumber.trim() &&
-      bank.ifsc.trim() &&
-      documents.length >= KYC_DOC_TYPES.length
-    );
-  }, [photos, bio, languages, bank, documents]);
-
-  function validate(): boolean {
+  /** Sets inline field errors and returns the list of problems (empty when valid). */
+  function validate(): string[] {
     const next: FormErrors = {};
     if (photos.length < 3) next.photos = 'Upload at least 3 profile photos.';
     if (!bio.trim() || bio.trim().length < 20) {
@@ -139,11 +130,16 @@ export function OnboardingPage() {
       next.kyc = 'Upload all required KYC documents.';
     }
     setErrors(next);
-    return Object.keys(next).length === 0;
+    return Object.values(next).filter((msg): msg is string => Boolean(msg));
   }
 
   async function onNextStep() {
-    if (!receiver || !validate()) return;
+    if (!receiver) return;
+    const problems = validate();
+    if (problems.length > 0) {
+      setPopupIssues(problems);
+      return;
+    }
     setSubmitting(true);
     setErrors({});
     try {
@@ -186,7 +182,7 @@ export function OnboardingPage() {
       <Button
         variant="primary"
         fullWidth
-        disabled={submitting || !canSubmit}
+        disabled={submitting}
         onClick={() => void onNextStep()}
       >
         {submitting ? 'Saving…' : 'Next Step'}
@@ -212,6 +208,7 @@ export function OnboardingPage() {
 
   if (
     receiver.status === 'pending_review' ||
+    receiver.status === 'agent_approved' ||
     receiver.status === 'active' ||
     receiver.status === 'rejected' ||
     receiver.status === 'inactive'
@@ -323,6 +320,14 @@ export function OnboardingPage() {
           error={errors.kyc}
         />
       </FormSection>
+
+      {popupIssues ? (
+        <AlertDialog
+          title="Please complete these details"
+          messages={popupIssues}
+          onClose={() => setPopupIssues(null)}
+        />
+      ) : null}
     </OnboardingLayout>
   );
 }
