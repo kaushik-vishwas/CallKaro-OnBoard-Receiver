@@ -1,5 +1,11 @@
 import {apiRequest, getApiBaseUrl} from './client';
 
+export type AdminNotice = {
+  type: string;
+  message: string;
+  createdAt: string;
+};
+
 export type OnboardingReceiver = {
   id: string;
   name: string;
@@ -8,6 +14,8 @@ export type OnboardingReceiver = {
   level: number;
   status: string;
   rejectionReason?: string;
+  /** Admin decisions for this receiver, newest last. */
+  adminNotices?: AdminNotice[];
   audioVerified?: boolean;
   bio: string;
   languages: string[];

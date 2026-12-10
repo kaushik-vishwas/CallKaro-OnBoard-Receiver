@@ -107,6 +107,9 @@ export function VideoRecorder({
     const el = previewRef.current;
     if (!previewUrl || !el) return;
     el.pause();
+    // The same <video> node was showing the live camera (srcObject). srcObject
+    // overrides src, so it must be cleared or the recorded preview stays blank.
+    el.srcObject = null;
     el.removeAttribute('src');
     el.load();
     el.src = previewUrl;

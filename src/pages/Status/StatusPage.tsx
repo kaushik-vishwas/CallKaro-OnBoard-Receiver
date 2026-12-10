@@ -7,6 +7,7 @@ import {
   type OnboardingReceiver,
 } from '../../api/onboarding';
 import {ApiError} from '../../api/client';
+import {AdminNotices} from '../../components/onboarding/AdminNotices/AdminNotices';
 import {useOnboardingRoute} from '../../hooks/useOnboardingRoute';
 import {OnboardingLayout} from '../../components/layout/OnboardingLayout/OnboardingLayout';
 import {Button} from '../../components/ui/Button/Button';
@@ -86,6 +87,7 @@ export function StatusPage() {
     const isTerminated = receiver.status === 'inactive';
     return (
       <OnboardingLayout>
+        <AdminNotices notices={receiver.adminNotices} />
         <div className={styles.rejectWrap}>
           <span className={styles.rejectIcon} aria-hidden>
             <X size={36} strokeWidth={3} />
@@ -119,6 +121,7 @@ export function StatusPage() {
   if (receiver.status === 'active') {
     return (
       <OnboardingLayout>
+        <AdminNotices notices={receiver.adminNotices} />
         <div className={styles.approveWrap}>
           <span className={styles.party} aria-hidden>
             <PartyPopper size={56} strokeWidth={1.75} />
@@ -143,6 +146,7 @@ export function StatusPage() {
   // pending_review
   return (
     <OnboardingLayout>
+      <AdminNotices notices={receiver.adminNotices} />
       <div className={styles.pendingHero}>
         <span className={styles.clock} aria-hidden>
           <Timer size={56} strokeWidth={1.75} />

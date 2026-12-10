@@ -11,6 +11,7 @@ import {useOnboardingRoute} from '../../hooks/useOnboardingRoute';
 import {OnboardingLayout} from '../../components/layout/OnboardingLayout/OnboardingLayout';
 import {VideoRecorder} from '../../components/onboarding/VideoRecorder/VideoRecorder';
 import {Button} from '../../components/ui/Button/Button';
+import {AdminNotices} from '../../components/onboarding/AdminNotices/AdminNotices';
 import {captureVideoFaceFrame} from '../../utils/captureVideoFaceFrame';
 import styles from './VideoPage.module.css';
 
@@ -41,6 +42,32 @@ export function VideoPage() {
     localBlobUrlRef.current = url;
     setPreviewUrl(url);
   }
+
+  // Pick up admin messages (e.g. warnings) sent while this page is open.
+  // Only adminNotices is refreshed, so an in-progress recording or upload is untouched.
+  useEffect(() => {
+    if (!token) return;
+    let cancelled = false;
+    const refreshNotices = () => {
+      if (document.visibilityState !== 'visible') return;
+      fetchOnboarding(token)
+        .then(data => {
+          if (!cancelled) {
+            setReceiver(prev =>
+              prev ? {...prev, adminNotices: data.receiver.adminNotices} : prev,
+            );
+          }
+        })
+        .catch(() => undefined);
+    };
+    const timer = window.setInterval(refreshNotices, 30000);
+    document.addEventListener('visibilitychange', refreshNotices);
+    return () => {
+      cancelled = true;
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', refreshNotices);
+    };
+  }, [token]);
 
   useEffect(() => {
     let cancelled = false;
@@ -185,6 +212,7 @@ export function VideoPage() {
 
   return (
     <OnboardingLayout footer={footer}>
+      <AdminNotices notices={receiver.adminNotices} />
       <header className={styles.hero}>
         <p className={styles.eyebrow}>Complete Your Profile</p>
         <h1 className={styles.title}>Record your Video</h1>

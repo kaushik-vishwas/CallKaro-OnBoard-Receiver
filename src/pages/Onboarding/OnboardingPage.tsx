@@ -24,6 +24,7 @@ import {
   type KycDocState,
 } from '../../components/onboarding/KycUploadList/KycUploadList';
 import {BankSecurityBanner} from '../../components/onboarding/BankSecurityBanner/BankSecurityBanner';
+import {AdminNotices} from '../../components/onboarding/AdminNotices/AdminNotices';
 import {FormSection} from '../../components/ui/FormSection/FormSection';
 import {Field, TextAreaField} from '../../components/ui/Field/Field';
 import {Button} from '../../components/ui/Button/Button';
@@ -218,6 +219,7 @@ export function OnboardingPage() {
 
   return (
     <OnboardingLayout footer={footer}>
+      <AdminNotices notices={receiver.adminNotices} />
       <header className={styles.hero}>
         <h1 className={styles.title}>Complete Your Profile</h1>
         <p className={styles.subtitle}>
