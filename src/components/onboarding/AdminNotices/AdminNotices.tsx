@@ -40,34 +40,31 @@ function formatWhen(value: string): string {
   });
 }
 
-/** Admin decisions (warnings, approval, rejection, changes requested) shown to the receiver. */
+/**
+ * The admin's current status for the receiver (warning, rejection, success...).
+ * Only the latest one is shown; older decisions never stack under it.
+ */
 export function AdminNotices({notices}: {notices?: AdminNotice[]}) {
   if (!notices || notices.length === 0) return null;
 
-  // Newest first so the latest decision is the first thing the receiver reads.
-  const ordered = [...notices].reverse();
+  const notice = notices[notices.length - 1];
 
   return (
-    <section className={styles.wrap} aria-label="Messages from admin">
-      {ordered.map((notice, index) => (
-        <article
-          key={`${notice.createdAt}-${index}`}
-          className={`${styles.card} ${styles[notice.type] ?? ''}`}
-        >
-          <span className={styles.icon} aria-hidden>
-            {iconFor(notice.type)}
-          </span>
-          <div className={styles.body}>
-            <p className={styles.title}>
-              {titleFor(notice.type)}
-              {notice.createdAt ? (
-                <span className={styles.when}> · {formatWhen(notice.createdAt)}</span>
-              ) : null}
-            </p>
-            {notice.message ? <p className={styles.message}>{notice.message}</p> : null}
-          </div>
-        </article>
-      ))}
+    <section className={styles.wrap} aria-label="Message from admin">
+      <article className={`${styles.card} ${styles[notice.type] ?? ''}`}>
+        <span className={styles.icon} aria-hidden>
+          {iconFor(notice.type)}
+        </span>
+        <div className={styles.body}>
+          <p className={styles.title}>
+            {titleFor(notice.type)}
+            {notice.createdAt ? (
+              <span className={styles.when}> · {formatWhen(notice.createdAt)}</span>
+            ) : null}
+          </p>
+          {notice.message ? <p className={styles.message}>{notice.message}</p> : null}
+        </div>
+      </article>
     </section>
   );
 }
